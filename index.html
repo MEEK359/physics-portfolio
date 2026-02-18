@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anti-Gravity Portfolio</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: "Segoe UI", sans-serif;
+      background: #ffffff;
+      touch-action: none; /* important for mobile dragging */
+    }
+
+    .title {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 42px;
+      font-weight: 600;
+      color: #222;
+      pointer-events: none;
+    }
+
+    .card {
+      position: absolute;
+      width: 260px;
+      padding: 20px;
+      border-radius: 16px;
+      background: white;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      cursor: grab;
+      user-select: none;
+      transition: box-shadow 0.2s;
+    }
+
+    .card:active {
+      cursor: grabbing;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+    }
+
+    h1 { margin: 0 0 10px; font-size: 22px; }
+    p { margin: 0; color: #555; }
+
+    .hint {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      color: #666;
+      background: rgba(255,255,255,0.9);
+      padding: 10px 16px;
+      border-radius: 20px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    #toggleDust {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: none;
+      background: #222;
+      color: #fff;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="dust"></canvas>
+<button id="toggleDust">Hide Dust</button>
+
+<div class="title">My Portfolio</div>
+
+<div class="card">
+  <h1>📬 Contact</h1>
+  <p>Email: mmukeshssahu8136@gmail.com<br>GitHub - github.com/MEEK359</p>
+</div>
+
+<div class="card">
+  <h1>🧠 Skills</h1>
+  <p>JavaScript<br>Python<br>UI/UX<br>Idea Implementation<br>Software Design</p>
+</div>
+
+<div class="card">
+  <h1>📈 Projects</h1>
+  <p>Trading Simulator(currently working),<br> Student Management System,<br> Voting Management System,<br> Small UI/UX Projects(learing and practice)</p>
+</div>
+
+<div class="card">
+  <h1>👋 About Me</h1>
+  <p>Hi i am Mukesh, I built and design to learn and make simulations, automation centralized systems and web experiments.</p>
+</div>
+
+<div class="hint">Drag cards • Throw them • Dust reacts • Works on touch</div>
+
+<script>
+/* ---------------- CENTER CARDS ON LOAD (match original behaviour) ---------------- */
+const cards = document.querySelectorAll('.card');
+
+function centerCardsOnce() {
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+
+  cards.forEach(card => {
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+
+    card.style.left = (cx - w / 2) + 'px';
+    card.style.top  = (cy - h / 2) + 'px';
+  });
+}
+
+/* Center ONLY on initial load — do not recenter later (prevents shifting) */
+document.addEventListener('DOMContentLoaded', () => {
+  requestAnimationFrame(centerCardsOnce);
+});
+
+/* ---------------- CARD PHYSICS (mouse + touch) ---------------- */
+function enableDrag(card){
+  let offsetX=0, offsetY=0;
+  let vx=0, vy=0;
+  let dragging=false;
+
+  const start = (x,y)=>{
+    dragging=true;
+    offsetX=x-card.offsetLeft;
+    offsetY=y-card.offsetTop;
+    vx=vy=0;
+    registerInteraction();
+  };
+
+  const move = (x,y)=>{
+    if(!dragging) return;
+    const nx=x-offsetX;
+    const ny=y-offsetY;
+    vx=nx-card.offsetLeft;
+    vy=ny-card.offsetTop;
+    card.style.left=nx+'px';
+    card.style.top=ny+'px';
+    disturbDust(nx,ny,vx,vy);
+  };
+
+  const end=()=>{
+    if(!dragging) return;
+    dragging=false;
+    applyMomentum(card,vx,vy);
+  };
+
+  card.addEventListener('mousedown',e=>start(e.clientX,e.clientY));
+  window.addEventListener('mousemove',e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup',end);
+
+  card.addEventListener('touchstart',e=>{
+    const t=e.touches[0];
+    start(t.clientX,t.clientY);
+  },{passive:true});
+
+  window.addEventListener('touchmove',e=>{
+    const t=e.touches[0];
+    move(t.clientX,t.clientY);
+  },{passive:true});
+
+  window.addEventListener('touchend',end);
+}
+
+cards.forEach(enableDrag);
+
+function applyMomentum(el,vx,vy){
+  function animate(){
+    vx*=0.95;
+    vy*=0.95;
+
+    let x=el.offsetLeft+vx;
+    let y=el.offsetTop+vy;
+
+    if(x<0||x+el.offsetWidth>window.innerWidth) vx*=-1;
+    if(y<0||y+el.offsetHeight>window.innerHeight) vy*=-1;
+
+    el.style.left=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,x))+'px';
+    el.style.top=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,y))+'px';
+
+    if(Math.abs(vx)>0.2||Math.abs(vy)>0.2) requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+/* ---------------- DUST SYSTEM ---------------- */
+const canvas=document.getElementById('dust');
+const ctx=canvas.getContext('2d');
+
+let particles=[];
+const COUNT=120;
+let dustEnabled=true;
+let dustRafId=null;
+let lastInteractionTime=Date.now();
+
+function resizeCanvas(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+function createParticles(){
+  particles=[];
+  for(let i=0;i<COUNT;i++){
+    particles.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      vx:(Math.random()-0.5)*0.3,
+      vy:(Math.random()-0.5)*0.3,
+      size:Math.random()*2+0.5
+    });
+  }
+}
+createParticles();
+
+/* -------- Interaction hooks (FIX for missing functions) -------- */
+function registerInteraction(){
+  lastInteractionTime=Date.now();
+}
+
+function disturbDust(x,y,vx,vy){
+  const radius=120;
+  particles.forEach(p=>{
+    const dx=p.x-x;
+    const dy=p.y-y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<radius){
+      const force=(1-dist/radius)*0.6;
+      p.vx+=vx*force*0.05;
+      p.vy+=vy*force*0.05;
+    }
+  });
+}
+
+function repelFromCards(p){
+  cards.forEach(card=>{
+    const r=card.getBoundingClientRect();
+
+    if(p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom){
+      const cx=r.left+r.width/2;
+      const cy=r.top+r.height/2;
+
+      let dx=p.x-cx;
+      let dy=p.y-cy;
+      const dist=Math.sqrt(dx*dx+dy*dy)||1;
+
+      dx/=dist;
+      dy/=dist;
+
+      p.vx+=dx*0.6;
+      p.vy+=dy*0.6;
+    }
+  });
+}
+
+function animateDust(){
+  if(!dustEnabled) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const idleTime=Date.now()-lastInteractionTime;
+  const drag=idleTime>1200?0.94:0.98; // settles when idle
+
+  particles.forEach(p=>{
+    repelFromCards(p);
+
+    p.x+=p.vx;
+    p.y+=p.vy;
+
+    p.vx*=drag;
+    p.vy*=drag;
+
+    if(Math.abs(p.vx)<0.01) p.vx=0;
+    if(Math.abs(p.vy)<0.01) p.vy=0;
+
+    const margin=20;
+
+    if(p.x<=0){p.x=0;p.vx*=-0.7;}
+    if(p.x>=canvas.width){p.x=canvas.width;p.vx*=-0.7;}
+    if(p.y<=0){p.y=0;p.vy*=-0.7;}
+    if(p.y>=canvas.height){p.y=canvas.height;p.vy*=-0.7;}
+
+    if(p.x<margin) p.vx+=(margin-p.x)*0.002;
+    if(p.x>canvas.width-margin) p.vx-=(p.x-(canvas.width-margin))*0.002;
+    if(p.y<margin) p.vy+=(margin-p.y)*0.002;
+    if(p.y>canvas.height-margin) p.vy-=(p.y-(canvas.height-margin))*0.002;
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,0.15)';
+    ctx.fill();
+  });
+
+  dustRafId=requestAnimationFrame(animateDust);
+}
+
+function startDust(){ if(!dustRafId) animateDust(); }
+function stopDust(){
+  if(dustRafId) cancelAnimationFrame(dustRafId);
+  dustRafId=null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+/* ---------------- TOGGLE BUTTON ---------------- */
+const btn=document.getElementById('toggleDust');
+btn.onclick=()=>{
+  dustEnabled=!dustEnabled;
+  btn.textContent=dustEnabled?'Hide Dust':'Show Dust';
+  if(dustEnabled) startDust(); else stopDust();
+};
+
+startDust();
+
+/* ---------------- RUNTIME TESTS ---------------- */
+console.assert(cards.length===4,'Expected 4 cards');
+console.assert(typeof applyMomentum==='function','applyMomentum missing');
+console.assert(typeof disturbDust==='function','disturbDust not defined');
+console.assert(typeof registerInteraction==='function','registerInteraction missing');
+console.assert(canvas instanceof HTMLCanvasElement,'Canvas not initialized');
+</script>
+
+</body>
+</html>
